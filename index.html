@@ -155,9 +155,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="brand">reelin’ diaries</div>
 
 <table class="meta">
-<tr><td>Invoice number:</td><td><input data-k="inv"></td><td></td><td>Issued by:</td><td>reelin’ diaries</td></tr>
-<tr><td>Invoice date:</td><td class="dtc"><span class="dt-out" data-for="invDate"></span><input type="date" class="dt noprint" data-k="invDate"></td><td></td><td>Email:</td><td><input data-k="bizEmail"></td></tr>
-<tr><td id="validLabel">Invoice valid until:</td><td class="dtc"><span class="dt-out" data-for="invValid"></span><input type="date" class="dt noprint" data-k="invValid"></td><td></td><td>Contact number:</td><td><input data-k="bizPhone"></td></tr>
+<tr><td>Invoice number:</td><td><input data-k="inv"></td><td></td><td>Email:</td><td><input data-k="bizEmail"></td></tr>
+<tr><td>Invoice date:</td><td class="dtc"><span class="dt-out" data-for="invDate"></span><input type="date" class="dt noprint" data-k="invDate"></td><td></td><td>Contact number:</td><td><input data-k="bizPhone"></td></tr>
 </table>
 
 <h2>Client</h2>
@@ -182,7 +181,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <tbody id="lines"></tbody>
 <tfoot>
 <tr class="tot"><td colspan="2">TOTAL</td><td class="num" id="total"></td><td class="noprint"></td></tr>
-<tr><td colspan="2">50% booking deposit</td><td class="num" id="dep"></td><td class="noprint"></td></tr>
+<tr><td colspan="2">50% booking deposit (due 7 days from invoice date)</td><td class="num" id="dep"></td><td class="noprint"></td></tr>
 <tr><td colspan="2">Remaining balance (due 7 days before your first event)</td><td class="num" id="bal"></td><td class="noprint"></td></tr>
 </tfoot>
 </table>
@@ -245,7 +244,7 @@ const defLines=()=>region==='SG'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const TITLES={quotation:'INVOICE & BOOKING AGREEMENT',invoice:'INVOICE'};
 const DEFAULTS={
-  inv:'RD122601', invDate:'2026-12-31', invValid:'2027-01-15',
+  inv:'RDXX', invDate:'2026-12-31', invValid:'2027-01-15',
   bizEmail:'reelindiaries@gmail.com', bizPhone:'+60189870420',
   event:'Hindu temple wedding', eventDate:'2027-04-23',
   venue:'Sree Puvaneswari Amman Devasthanam, 763, Persiaran Selangor, Seksyen 16, 40200 Shah Alam, Selangor.',
@@ -316,7 +315,6 @@ function render(s){
 function setMode(m){
   mode=m;
   $('#docTitle').textContent=TITLES[m];
-  $('#validLabel').textContent=m==='quotation'?'Invoice valid until:':'Payment due:';
   $$('[data-only]').forEach(el=>{el.hidden=el.dataset.only!==m});
 }
 function openDoc(m,r){
@@ -328,6 +326,7 @@ function openDoc(m,r){
   let saved=null;
   try{saved=JSON.parse(localStorage.getItem(KEY(m)))}catch(e){}
   $$('.cur').forEach(c=>c.textContent=CUR());
+  if(saved&&saved.inv==='RD122601') saved.inv=DEFAULTS.inv;
   render(saved||{...DEFAULTS,lines:defLines()});
   $('#st').textContent=saved?'Your last edits were restored':'Changes save automatically in this browser';
   window.scrollTo(0,0);
@@ -349,9 +348,12 @@ function changed(){
   },300);
 }
 function fileBase(){
-  const s=collect();
-  return [mode==='invoice'?'Invoice':'Quotation',region,s.inv,s.cName].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,'_');
+  const inv=(collect().inv||'').trim().replace(/[\\/:*?"<>|\s]+/g,'_')||'Invoice';
+  return inv+"_Reelin'Diaries";
 }
+const PAGE_TITLE=document.title;
+addEventListener('beforeprint',()=>{if(!$('#sheet').hidden) document.title=fileBase()});
+addEventListener('afterprint',()=>{document.title=PAGE_TITLE});
 function download(blob,name){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=name;
@@ -381,7 +383,7 @@ function exportWord(){
 }
 function newDoc(){
   if(!confirm('Clear this form? Client, event and payment details will be removed.')) return;
-  render({bizEmail:DEFAULTS.bizEmail,bizPhone:DEFAULTS.bizPhone,lines:defLines()});
+  render({inv:DEFAULTS.inv,bizEmail:DEFAULTS.bizEmail,bizPhone:DEFAULTS.bizPhone,lines:defLines()});
   changed();
 }
 
