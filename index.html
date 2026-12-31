@@ -133,7 +133,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="brand">reelin’ diaries</div>
     <p class="tag">What would you like to create?</p>
     <div class="choice">
-      <button onclick="openDoc('invoice')">INVOICE</button>
+      <button onclick="openDoc('invoice','MY')">INVOICE (MY)</button>
+      <div class="sep"></div>
+      <button onclick="openDoc('invoice','SG')">INVOICE (SG)</button>
     </div>
   </div>
 </section>
@@ -174,7 +176,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <h2>Package and payment</h2>
 <table class="items">
 <thead>
-<tr><th>Item</th><th style="width:38mm">Price (MYR)</th><th class="num" style="width:32mm">Amount (MYR)</th><th class="noprint xc"></th></tr>
+<tr><th>Item</th><th style="width:38mm">Price (<span class="cur">MYR</span>)</th><th class="num" style="width:32mm">Amount (<span class="cur">MYR</span>)</th><th class="noprint xc"></th></tr>
 </thead>
 <tbody id="lines"></tbody>
 <tfoot>
@@ -188,7 +190,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div data-only="invoice">
 <h2>How to pay</h2>
 <ol>
-<li>Review the invoice and the accompanying <a href="https://drive.google.com/file/d/1X19WX4VDgeiHHj20sBM1__KmD6siuhBq/view?usp=sharing" target="_blank" rel="noopener">terms &amp; conditions</a>.</li>
+<li>Review the invoice and the accompanying terms &amp; conditions.</li>
 <li>Make the required payment and share your payment receipt with us.</li>
 </ol>
 <p>Your booking is confirmed once we’ve received the payment, subject to availability.</p>
@@ -218,14 +220,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <div class="ack">
 <h2 style="margin-top:0">Client acknowledgement and acceptance</h2>
-<p>By signing below, I confirm that I have reviewed, understood and accepted the booking details, selected package, agreed deliverables, fees, payment arrangements and all accompanying reelin’ diaries <a href="https://drive.google.com/file/d/1X19WX4VDgeiHHj20sBM1__KmD6siuhBq/view?usp=sharing" target="_blank" rel="noopener">terms &amp; conditions</a>.</p>
-<p>I acknowledge that my booking will only be officially confirmed upon receipt of this signed agreement and the required 50% booking payment.</p>
-<p>I have read, understood and agreed to the above.</p>
-<table class="kv sig">
-<tr><td>Full name:</td><td><input data-k="sigName"></td></tr>
-<tr><td>Signature:</td><td></td></tr>
-<tr><td>Date:</td><td class="dtc"><span class="dt-out" data-for="sigDate"></span><input type="date" class="dt noprint" data-k="sigDate"></td></tr>
-</table>
+<p>Please read and review reelin’ diaries’ <a href="https://drive.google.com/file/d/1X19WX4VDgeiHHj20sBM1__KmD6siuhBq/view?usp=sharing" target="_blank" rel="noopener">Terms &amp; Conditions</a> before proceeding with your booking.</p>
+<p>By making the required 50% booking deposit, you acknowledge that you have read, understood and agreed to the booking details, selected package, agreed deliverables, fees, payment arrangements and all accompanying Terms &amp; Conditions.</p>
+<p>Your booking will only be officially confirmed upon receipt of the required 50% booking deposit.</p>
+<p><em>Please note that payment of the booking deposit constitutes your acceptance of the above, without the need for a separate signed agreement.</em></p>
 </div>
 
 <p class="end">Thank you for choosing Reelin’ Diaries and trusting us with your memories. We’re so looking forward to being part of your special day! ♡</p>
@@ -233,7 +231,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </div>
 
 <script>
-const KEY=m=>'reelin-'+m+'-v1';
+const KEY=m=>'reelin-'+m+(region==='SG'?'-sg':'')+'-v1';
+const TERMS={
+  MY:'https://drive.google.com/file/d/1X19WX4VDgeiHHj20sBM1__KmD6siuhBq/view?usp=sharing',
+  SG:'https://drive.google.com/file/d/1nvtVwLI_Mqp7Xn1YaZfvL-EHsBWXElEG/view'
+};
+let region='MY';
+const CUR=()=>region==='SG'?'SGD':'MYR';
+const defLines=()=>region==='SG'
+  ?DEFAULTS.lines.map((l,i)=>i?l:{d:l.d.replace('RM150 promo','Promo package'),p:'',a:''})
+  :DEFAULTS.lines;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const TITLES={quotation:'INVOICE & BOOKING AGREEMENT',invoice:'INVOICE'};
 const DEFAULTS={
@@ -256,7 +263,7 @@ let mode='quotation', timer;
 
 function addLine(l={d:'',p:'',a:''}){
   const tr=document.createElement('tr');
-  tr.innerHTML='<td data-label="Item"><textarea class="d" rows="1"></textarea></td><td data-label="Price (MYR)"><input class="p"></td><td data-label="Amount (MYR)"><input class="a"></td><td class="noprint"><button class="x" title="Remove line">×</button></td>';
+  tr.innerHTML='<td data-label="Item"><textarea class="d" rows="1"></textarea></td><td data-label="Price ('+CUR()+')"><input class="p"></td><td data-label="Amount ('+CUR()+')"><input class="a"></td><td class="noprint"><button class="x" title="Remove line">×</button></td>';
   tr.querySelector('.d').value=l.d; tr.querySelector('.p').value=l.p; tr.querySelector('.a').value=l.a;
   tr.querySelector('.x').onclick=()=>{tr.remove();changed()};
   $('#lines').appendChild(tr);
@@ -301,7 +308,7 @@ function render(s){
     if(el.type==='checkbox') el.checked=!!v; else if(el.type==='date') el.value=toISO(v??''); else el.value=v??'';
   });
   $('#lines').innerHTML='';
-  (s.lines??DEFAULTS.lines).forEach(l=>addLine(l));
+  (s.lines??defLines()).forEach(l=>addLine(l));
   $$('textarea').forEach(grow);
   totals();
 }
@@ -311,12 +318,16 @@ function setMode(m){
   $('#validLabel').textContent=m==='quotation'?'Invoice valid until:':'Payment due:';
   $$('[data-only]').forEach(el=>{el.hidden=el.dataset.only!==m});
 }
-function openDoc(m){
+function openDoc(m,r){
+  clearTimeout(timer);
+  region=r;
+  $$('.sheet a[href*="drive.google.com"]').forEach(a=>a.href=TERMS[r]);
   $('#start').hidden=true; $('#bar').hidden=false; $('#sheet').hidden=false;
   setMode(m);
   let saved=null;
   try{saved=JSON.parse(localStorage.getItem(KEY(m)))}catch(e){}
-  render(saved||DEFAULTS);
+  $$('.cur').forEach(c=>c.textContent=CUR());
+  render(saved||{...DEFAULTS,lines:defLines()});
   $('#st').textContent=saved?'Your last edits were restored':'Changes save automatically in this browser';
   window.scrollTo(0,0);
 }
@@ -338,7 +349,7 @@ function changed(){
 }
 function fileBase(){
   const s=collect();
-  return [mode==='invoice'?'Invoice':'Quotation',s.inv,s.cName].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,'_');
+  return [mode==='invoice'?'Invoice':'Quotation',region,s.inv,s.cName].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,'_');
 }
 function download(blob,name){
   const a=document.createElement('a');
@@ -369,7 +380,7 @@ function exportWord(){
 }
 function newDoc(){
   if(!confirm('Clear this form? Client, event and payment details will be removed.')) return;
-  render({bizEmail:DEFAULTS.bizEmail,bizPhone:DEFAULTS.bizPhone,lines:DEFAULTS.lines});
+  render({bizEmail:DEFAULTS.bizEmail,bizPhone:DEFAULTS.bizPhone,lines:defLines()});
   changed();
 }
 
